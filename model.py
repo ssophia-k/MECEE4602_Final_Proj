@@ -14,13 +14,21 @@ counterclockwise positive
 
 class Model:
 
-    def __init__(self, payload=P.payload, lock_stiffness=P.lock_stiffness,
-                 lock_noise_std=P.lock_noise_std, seed=None):
-        self.payload = payload
-        self.lock_stiffness = lock_stiffness
-        self.lock_noise_std = lock_noise_std
+    def __init__(self, payload=None, lock_stiffness=None, lock_noise_std=None, seed=None):
+        self.payload = P.nominal_payload if payload is None else payload
+        self.lock_stiffness = P.lock_stiffness if lock_stiffness is None else lock_stiffness
+        self.lock_noise_std = P.lock_noise_std if lock_noise_std is None else lock_noise_std
         self.rng = np.random.default_rng(seed)
-        self.state = State() # starts hanging straight down, all unlocked
+        self.state = State()
+    
+    # def __init__(self, payload=P.payload, lock_stiffness=P.lock_stiffness,
+    #              lock_noise_std=P.lock_noise_std, seed=None):
+        
+    #     self.payload = P.nominal_payload if payload is None else payload
+    #     self.lock_stiffness = P.lock_stiffness if lock_stiffness is None else lock_stiffness
+    #     self.lock_noise_std = P.lock_noise_std if lock_noise_std is None else lock_noise_std
+    #     self.rng = np.random.default_rng(seed)
+    #     self.state = State() # starts hanging straight down, all unlocked
 
     def reset(self):
         self.state = State() # reset to initial state of everything hanging w/o locks
@@ -28,7 +36,7 @@ class Model:
 
     # KINEMATICS
     def joint_positions(self, q=None):
-        """(4 x 2) array of points (x,y) of motor pivot, joint 1, joint 2, tip."""
+        """(4 x 2) array of points (x,y) of motor pivot, joint 1, joint 2, ee."""
         q = self.state.q if q is None else q
         p0 = np.array([0.0, 0.0]) # position of motor pivot is origin by convention
         p1 = P.L[0] * np.array([np.sin(q[0]), -np.cos(q[0])])
@@ -36,7 +44,7 @@ class Model:
         p3 = p2 + P.L[2] * np.array([np.sin(q[0]+q[1]+q[2]), -np.cos(q[0]+q[1]+q[2])])
         return np.array([p0, p1, p2, p3])
 
-    def tip(self, q=None):
+    def ee(self, q=None):
         return self.joint_positions(q)[-1]
 
     def com_positions(self, q=None):
@@ -51,7 +59,7 @@ class Model:
     # STATICS
     def _masses(self, q):
         """Every point mass: positions, masses, and which link it hangs on."""
-        pos = np.vstack([self.com_positions(q), self.tip(q)])
+        pos = np.vstack([self.com_positions(q), self.ee(q)])
         mass = np.append(P.m_links, self.payload)
         link = np.array([0, 1, 2, 2]) # payload rides on link 3
         return pos, mass, link

@@ -7,7 +7,7 @@ DEG = np.pi / 180
 
 
 def test_starts_hanging_straight_down():
-    assert np.allclose(Model().tip(), [0, -0.33])
+    assert np.allclose(Model().ee(), [0, -0.33])
 
 
 def test_torque_is_minus_energy_gradient():
@@ -22,8 +22,8 @@ def test_torque_is_minus_energy_gradient():
 def test_unlocked_links_hang_straight_down():
     m = Model()
     m.rotate_motor(30 * DEG)
-    assert np.allclose(np.cumsum(m.state.q)[1:], 0, atol=1e-5)   # links 2, 3 vertical
-    assert np.isclose(m.state.q[1], -30 * DEG, atol=1e-5)          # joint 1 bends -30
+    assert np.allclose(np.cumsum(m.state.q)[1:], 0, atol=1e-5) # links 2, 3 vertical
+    assert np.isclose(m.state.q[1], -30 * DEG, atol=1e-5) # joint 1 bends -30
 
 
 def test_joint_limit_respected():
@@ -56,9 +56,9 @@ def test_payload_matters_for_bent_section():
     for payload in (0.0, 0.3):
         m = Model(payload=payload)
         m.rotate_motor(30 * DEG); m.lock(1)
-        m.rotate_motor(-5 * DEG); m.lock(2)                         # joint 2 now bent
-        m.unlock(1)                                                 # bent piece swings
-        assert abs(m.gravity_torques()[1]) < 1e-5                   # COM under joint 1
+        m.rotate_motor(-5 * DEG); m.lock(2) # joint 2 now bent
+        m.unlock(1) # bent piece swings
+        assert abs(m.gravity_torques()[1]) < 1e-5 # COM under joint 1
         results.append(m.state.q[1])
     assert not np.isclose(*results, atol=1e-3)
 
@@ -79,7 +79,7 @@ def test_flex_equals_torque_over_stiffness_and_grows_with_payload():
         m = Model(payload=payload, lock_stiffness=k)
         m.rotate_motor(30 * DEG); m.lock(1)
         m.rotate_motor(-10 * DEG); m.lock(2)
-        m.rotate_motor(50 * DEG)                                    # loads the locks
+        m.rotate_motor(50 * DEG) # loads the locks
         flex = m.state.q[1:] - m.state.q_lock
         assert np.allclose(flex, m.gravity_torques()[1:] / k, atol=1e-5)
         sag.append(np.abs(flex).sum())

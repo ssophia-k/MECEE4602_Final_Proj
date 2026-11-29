@@ -16,7 +16,7 @@ lock_stiffness = np.inf # rigid
 lock_noise_std = 0.0 # no locking noise
 
 # The "true" robot used in experiments (study assumptions)
-true_lock_stiffness = 10.0 # N*m/rad, rough silicone estimate (range ~2-60)
+true_lock_stiffness = 10.0 # N*m/rad, rough estimate
 true_lock_noise_std = np.deg2rad(0.7) # matches the paper's ~1 mm repeatability
 
 # Experiment variables
@@ -35,3 +35,15 @@ cl_tolerance = 0.001 # m, stop when the MEASURED ee error is below this
 cl_lock_budget = 4 # extra lock operations allowed after the first open-loop attempt
 cl_l0_rotations = 3 # max motor-only corrections per check
 cl_measurements = 1 # camera measurements averaged per check
+
+# Experiment targets: name -> ee position (x, y) [m], motor pivot at the origin, y up
+# (reachable ring is ~283-330 mm from the motor; see notebook)
+targets = {
+    "A": ( 0.00, -0.32),    # tip down, straight below the motor
+    "B": ( 0.12, -0.29),    # tip down, to the right
+    "C": (-0.20, -0.21),    # tip down, far left (joint 1 loaded)
+    "D": ( 0.27, -0.16),    # tilted ~27 deg, right
+    "E": (-0.30, -0.10),    # tilted ~42 deg, left, near the ceiling
+}
+
+n_seeds = 20                            # random trials per condition

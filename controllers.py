@@ -24,6 +24,7 @@ class Result:
     # closed loop only (open loop / oracle leave the defaults)
     levels: list = field(default_factory=list) # type of corrections used, in order, e.g. ["L0", "L1", "L0"]
     converged: bool = None # True if the MEASURED error got below tolerance
+    measured_error: float = None # final error as the camera saw it [m] (closed loop only)
 
 
 class OpenLoopController:
@@ -150,9 +151,11 @@ class ClosedLoopController(OpenLoopController):
         rotated_since_lock = False                   # L0 already tried on this locked shape?
         converged = False
 
+        measured_error = None
         for _ in range(self.max_checks):
             q_meas, ee_meas = self.measure(robot)
-            if np.linalg.norm(ee_meas - target) < self.tolerance:
+            measured_error = np.linalg.norm(ee_meas - target)
+            if measured_error < self.tolerance:
                 converged = True
                 break
 
@@ -190,10 +193,15 @@ class ClosedLoopController(OpenLoopController):
 
             break                                    # nothing affordable left: stop
 
+        if not converged:                            # corrections may have moved it since the last look
+            _, ee_meas = self.measure(robot)
+            measured_error = np.linalg.norm(ee_meas - target)
+
         final_ee = robot.ee()
         return Result(target, reachable=True, final_ee=final_ee,
                       error=np.linalg.norm(final_ee - target),
-                      lock_count=robot.state.lock_count, levels=levels, converged=converged)
+                      lock_count=robot.state.lock_count, levels=levels, converged=converged,
+                      measured_error=measured_error)
 
     # measuring
     def measure(self, robot):

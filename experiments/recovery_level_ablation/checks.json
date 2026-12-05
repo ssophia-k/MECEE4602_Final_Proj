@@ -1,0 +1,13 @@
+{
+  "source_unchanged": true,
+  "rows": 3600,
+  "paired_initial_cases": 600,
+  "all_initial_states_and_first_measurements_matched": true,
+  "full_policy_equivalence_cases": 60,
+  "all_full_policy_equivalence_checks_passed": true,
+  "all_lock_budgets_respected": true,
+  "disabled_levels_never_used": true,
+  "all_reachable": true,
+  "all_finite": true,
+  "elapsed_s": 43.180525064468384
+}

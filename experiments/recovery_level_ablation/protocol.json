@@ -1,0 +1,84 @@
+{
+  "source_commit": "1b18687e15754a2343472ebf06b0f2524cf4eb3e",
+  "source_sha256": {
+    "planner.py": "92b7cbe8fdddf6dff9385e9bd516d5224c1f08497d330fcb7189efb4cf2529eb",
+    "controllers.py": "716883b43b8706763202f7b052972312c02eb2e0c29b9423fa94c4f715fb8dc4",
+    "model.py": "0300b616c09e2f29f1b2e14b2402ca792a64401f45af211d40880c4718bf3a2b",
+    "experiment.py": "d323a90350a07d0fe120dc425dad3af6ee856a4c3489819aba16c8276bad0660",
+    "camera.py": "54e6897153711fb87225d65d736c392a4c0ec4a96ea75729d1c4dd1f075342d6",
+    "parameters.py": "49bde99e43eb955f2e4fce2d5487c20a3feeba99487961f4ba2bbcd8ce563383",
+    "state.py": "25d377111c64f42bd3017b79b4707ee1acf7ab49cf8eb6ef50d3c36ae74abd0a"
+  },
+  "python": "3.14.7",
+  "numpy": "2.5.3",
+  "scipy": "1.18.1",
+  "stiffness": 10.0,
+  "locking_sigma_deg": 0.7,
+  "camera_sigma_mm": 0.3,
+  "samples": 1,
+  "tolerances_mm": [
+    1.0,
+    0.1
+  ],
+  "extra_lock_budget": 4,
+  "l0_rotations_per_call": 3,
+  "max_checks": 30,
+  "seeds": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19
+  ],
+  "payloads": [
+    0.0,
+    0.05,
+    0.1,
+    0.15,
+    0.2,
+    0.25
+  ],
+  "targets": {
+    "A": [
+      0.0,
+      -0.32
+    ],
+    "B": [
+      0.12,
+      -0.29
+    ],
+    "C": [
+      -0.2,
+      -0.21
+    ],
+    "D": [
+      0.27,
+      -0.16
+    ],
+    "E": [
+      -0.3,
+      -0.1
+    ]
+  },
+  "variants": [
+    "L0",
+    "L0_L1",
+    "L0_L1_L2"
+  ],
+  "note": "No policy tuning. Original radial eligibility gate and final convergence-flag behavior preserved. Every new lock has fresh noise. Both tolerances retain identical sensing noise."
+}

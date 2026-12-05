@@ -1,0 +1,10 @@
+{
+  "source_unchanged": true,
+  "rows": 9600,
+  "expected_rows": 9600,
+  "all_reachable": true,
+  "finite_errors": true,
+  "lock_budget_respected": true,
+  "combined_false_stops": 36,
+  "elapsed_s": 24.130892038345337
+}

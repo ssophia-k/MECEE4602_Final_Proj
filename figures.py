@@ -86,6 +86,35 @@ def fig1(df):
     save(fig, "fig1_error_vs_payload.png")
 
 
+# ------------------------------------------------------------------ figure 1, slide version
+def fig1_slide(df):
+    """Same data as fig1, for projection: means only, larger text, legend in one row on top."""
+    sub = df[df.stiffness == K_MAIN]
+    with plt.rc_context({"font.size": 14, "axes.titlesize": 16, "axes.labelsize": 15,
+                         "xtick.labelsize": 13, "ytick.labelsize": 13, "lines.linewidth": 3,
+                         "lines.markersize": 9}):
+        fig, ax = plt.subplots(figsize=(10, 5.4))
+        for c in CONTROLLERS:
+            g = sub[sub.controller == c].groupby("payload_g").error_mm.mean()
+            ax.plot(g.index, g.values, color=COLOR[c], marker=MARKER[c], label=c, zorder=3)
+            ax.annotate(c, (g.index[-1], g.values[-1]), xytext=(12, 0), textcoords="offset points",
+                        va="center", color=TEXT, fontsize=13)
+        ax.axvline(1000 * P.nominal_payload, color=TEXT_2, lw=1.2, ls=":")
+        ax.annotate("nominal\n100 g", (1000 * P.nominal_payload, 4.6), xytext=(6, 0),
+                    textcoords="offset points", fontsize=11, color=TEXT_2, va="center")
+        ax.set_xticks(sorted(sub.payload_g.unique()))
+        ax.set_xlim(-10, PAYLOAD_MAX * 1.42)
+        ax.set_ylim(0, 5)
+        ax.set_xlabel("true payload [g]")
+        ax.set_ylabel("mean final ee error [mm]")
+        # no chart title: the slide title carries it (k is stated in the corner)
+        ax.text(0.99, 0.98, f"lock stiffness k = {K_MAIN:g} N·m/rad", transform=ax.transAxes,
+                ha="right", va="top", fontsize=11, color=TEXT_2)
+        ax.legend(loc="lower left", bbox_to_anchor=(0, 1.0), ncol=4, fontsize=12,
+                  handlelength=1.6, columnspacing=1.2)
+        save(fig, "fig1_error_vs_payload_slide.png")
+
+
 # ------------------------------------------------------------------ figure 2
 def fig2(df):
     stiffnesses = sorted(df.stiffness.unique())
@@ -93,11 +122,11 @@ def fig2(df):
     for ax, k in zip(axes, stiffnesses):
         error_vs_payload(ax, df, k, label_lines=False)
         ax.set_title(f"k = {k:g} N·m/rad" + ("  (soft)" if k == min(stiffnesses) else
-                                              "  (stiff)" if k == max(stiffnesses) else "  (nominal)"),
+                                              "  (stiff)" if k == max(stiffnesses) else "  (medium)"),
                      loc="left")
     axes[0].set_ylabel("final ee error [mm]")
     axes[0].legend(loc="upper left")
-    fig.suptitle("Stiffness sensitivity: softer locks hurt open loop; closed loop is unaffected",
+    fig.suptitle("Stiffness sensitivity",
                  x=0.01, ha="left", fontsize=12, color=TEXT)
     fig.tight_layout()
     save(fig, "fig2_stiffness_sensitivity.png")
@@ -185,9 +214,11 @@ def fig5(df, target="D"):
     ax.set_aspect("equal")
     ax.set_xlabel("x offset from target [mm]")
     ax.set_ylabel("y offset from target [mm]")
-    ax.set_title(f"Where the ee ends up: target {target}, {PAYLOAD_MAX:.0f} g,\n"
-                 f"k = {K_MAIN:g}, {P.n_seeds} runs each", loc="left")
+    ax.set_title(f"End effector final positions", loc="left")
     ax.legend(loc="best", fontsize=9)
+    ax.text(0, -0.2, f"Target {target}, {PAYLOAD_MAX:.0f} g,\n"
+                 f"k = {K_MAIN:g} N·m/rad, {P.n_seeds} runs each",
+                transform=ax.transAxes, fontsize=8, color=TEXT_2)
     save(fig, f"fig5_final_positions_target_{target}.png")
 
 
@@ -213,10 +244,10 @@ def fig6(df):
     ax.set_aspect("equal")
     ax.set_xlabel("final error measured by camera [mm]")
     ax.set_ylabel("true final error [mm]")
-    ax.set_title(f"Closed loop: measured vs true error (k = {K_MAIN:g}, all runs)", loc="left")
+    ax.set_title(f"Closed loop: measured vs true error (k = {K_MAIN:g} N·m/rad, all runs)", loc="left")
     ax.legend(loc="upper left", fontsize=8)
-    ax.text(0, -0.16, "Runs that ran out of lock budget get one final measurement, which can land\n"
-            "below tolerance by chance (camera noise).", transform=ax.transAxes, fontsize=8, color=TEXT_2)
+    #ax.text(0, -0.16, "Runs that ran out of lock budget get one final measurement, which can land\n"
+           # "below tolerance by chance (camera noise).", transform=ax.transAxes, fontsize=8, color=TEXT_2)
     save(fig, "fig6_measured_vs_true_error.png")
 
 
@@ -245,8 +276,8 @@ def fig7(target="D", payload=0.25, exaggeration=10):
     miss_mm = np.linalg.norm(real[-1] - planned[-1])
 
     fig, axes = plt.subplots(1, 2, figsize=(12, 4.8), sharex=True, sharey=True)
-    panels = [(axes[0], real, "(a) True scale: the sag is barely visible"),
-              (axes[1], exag, f"(b) Same sag, angle deviation exaggerated x{exaggeration}")]
+    panels = [(axes[0], real, "(a) True scale"),
+              (axes[1], exag, f"(b) Angle deviation exaggerated x{exaggeration}")]
     for ax, pts, title in panels:
         ax.axhline(0, color="#888888", lw=4, zorder=1)                          # ceiling
         ax.plot(planned[:, 0], planned[:, 1], "--", color=TEXT_2, lw=2, zorder=2,
@@ -279,12 +310,68 @@ def fig7(target="D", payload=0.25, exaggeration=10):
     save(fig, "fig7_flex_illustration.png")
 
 
+# ------------------------------------------------------------------ figure 8
+def fig8(path="results/error_sources.csv"):
+    """Error-source breakdown: flex only vs locking noise only vs both (k = K_MAIN)."""
+    all_df = pd.read_csv(path)
+    df = all_df[all_df.payload_g == PAYLOAD_MAX]
+    conditions = ["flex only", "noise only", "both"]
+    labels = {"flex only": "flex only\n(no locking noise)",
+              "noise only": "locking noise only\n(rigid locks)",
+              "both": "flex + locking noise\n(main experiment)"}
+
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12.5, 4.3), gridspec_kw={"width_ratios": [1.6, 1]})
+
+    # (a) mean error at the heaviest payload, one group per condition
+    means = df.groupby(["condition", "controller"]).error_mm.mean().unstack()
+    width = 0.2
+    x = np.arange(len(conditions))
+    for i, c in enumerate(CONTROLLERS):
+        xs = x + (i - 1.5) * width
+        ax1.bar(xs, means.loc[conditions, c], width=width - 0.03, color=COLOR[c], label=c)
+        if c == "oracle":                                      # a zero-height bar is invisible: label it
+            for xi, cond in zip(xs, conditions):
+                if means.loc[cond, c] < 0.05:
+                    ax1.annotate(f"{means.loc[cond, c]:.2f}", (xi, 0), xytext=(0, 3),
+                                 textcoords="offset points", ha="center", fontsize=8, color=TEXT)
+    ax1.set_xticks(x, [labels[c] for c in conditions])
+    ax1.set_ylabel("mean final ee error [mm]")
+    ax1.set_title(f"(a) Error by source  (payload {PAYLOAD_MAX:.0f} g, k = {K_MAIN:g} N·m/rad)",
+                  loc="left")
+    ax1.grid(axis="x", visible=False)
+    ax1.legend(loc="upper center", fontsize=9)
+
+    # (b) closed loop: extra lock cycles vs payload, per condition
+    #     conditions are drawn in one ink with different line styles (colors stay reserved for controllers)
+    cl = all_df[all_df.controller == "closed loop"]
+    styles = {"flex only": "--", "noise only": ":", "both": "-"}
+    for cond in conditions:
+        g = cl[cl.condition == cond].groupby("payload_g").extra_locks.mean()
+        ax2.plot(g.index, g.values, styles[cond], color=TEXT, marker="o", markersize=5, label=cond)
+        ax2.annotate(cond, (g.index[-1], g.values[-1]), xytext=(8, 0), textcoords="offset points",
+                     va="center", fontsize=9, color=TEXT)
+    ax2.set_xticks(sorted(cl.payload_g.unique()))
+    ax2.set_xlim(-15, PAYLOAD_MAX * 1.4)
+    ax2.set_ylim(bottom=0)
+    ax2.set_xlabel("true payload [g]")
+    ax2.set_ylabel("closed-loop extra lock cycles (mean)")
+    ax2.set_title("(b) Lock-cycle cost of correcting each source", loc="left")
+    ax2.legend(loc="upper left", fontsize=9)
+
+    fig.text(0.01, -0.03, 
+             "Mean over 5 targets x 20 runs.", fontsize=8, color=TEXT_2)
+    fig.tight_layout()
+    save(fig, "fig8_error_sources.png")
+
 if __name__ == "__main__":
     df = pd.read_csv(RESULTS)
     fig1(df)
+    fig1_slide(df)
     fig2(df)
     fig3(df)
     fig4(df)
     fig5(df)
     fig6(df)
     fig7()
+    if os.path.exists("results/error_sources.csv"):
+        fig8()

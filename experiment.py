@@ -9,6 +9,7 @@ robot with the SAME random seed, so they face the same locking noise.
 
 Run:  python experiment.py            (full experiment, writes results/results.csv)
       python experiment.py --quick    (2 seeds, for checking that everything works)
+      python experiment.py --sources  (error-source breakdown, writes results/error_sources.csv)
 """
 import argparse
 import os
@@ -43,16 +44,17 @@ def make_controller(name, payload, stiffness, seed):
     raise ValueError(name)
 
 
-def make_true_robot(payload, stiffness, seed):
+def make_true_robot(payload, stiffness, seed, lock_noise_std=None):
     """The imperfect robot: real payload, flexible locks, random locking error."""
+    lock_noise_std = P.true_lock_noise_std if lock_noise_std is None else lock_noise_std
     return Model(payload=payload, lock_stiffness=stiffness,
-                 lock_noise_std=P.true_lock_noise_std, seed=seed)
+                 lock_noise_std=lock_noise_std, seed=seed)
 
 
-def run_one(controller_name, target_name, payload, stiffness, seed):
+def run_one(controller_name, target_name, payload, stiffness, seed, lock_noise_std=None):
     """One run -> one row (dict) of results."""
     target = np.array(P.targets[target_name])
-    robot = make_true_robot(payload, stiffness, seed)
+    robot = make_true_robot(payload, stiffness, seed, lock_noise_std)
     controller = make_controller(controller_name, payload, stiffness, seed)
     result = controller.run(target, robot)
     return {
@@ -101,13 +103,67 @@ def run_experiment(stiffnesses=None, payloads=None, target_names=None, n_seeds=N
     return pd.DataFrame(rows)
 
 
+# ======================================================================
+# Error-source breakdown: which error does each controller struggle with?
+#   flex only  : flexible locks (k = true_lock_stiffness), no locking noise
+#   noise only : rigid locks, locking noise (true_lock_noise_std)
+#   both       : flexible locks + locking noise (same as the main experiment)
+# Camera noise stays on in every condition (it's part of measuring, not a robot error).
+# ======================================================================
+def error_source_conditions():
+    return {
+        "flex only":  dict(stiffness=P.true_lock_stiffness, lock_noise_std=0.0),
+        "noise only": dict(stiffness=np.inf,                lock_noise_std=P.true_lock_noise_std),
+        "both":       dict(stiffness=P.true_lock_stiffness, lock_noise_std=P.true_lock_noise_std),
+    }
+
+
+def run_error_sources(payloads=None, target_names=None, n_seeds=None, controllers=None,
+                      verbose=True):
+    payloads = P.payload_sweep if payloads is None else payloads
+    target_names = list(P.targets) if target_names is None else target_names
+    n_seeds = P.n_seeds if n_seeds is None else n_seeds
+    controllers = CONTROLLER_NAMES if controllers is None else controllers
+
+    rows = []
+    start = time.time()
+    for condition, settings in error_source_conditions().items():
+        for payload in payloads:
+            for target_name in target_names:
+                for seed in range(n_seeds):
+                    for controller_name in controllers:
+                        row = run_one(controller_name, target_name, payload,
+                                      settings["stiffness"], seed, settings["lock_noise_std"])
+                        row["condition"] = condition
+                        row["lock_noise_deg"] = np.rad2deg(settings["lock_noise_std"])
+                        rows.append(row)
+        if verbose:
+            print(f"  {condition:<10}  {len(rows)} runs   {time.time() - start:6.1f} s")
+    return pd.DataFrame(rows)
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--quick", action="store_true", help="2 seeds, to check everything works")
-    parser.add_argument("--out", default="results/results.csv")
+    parser.add_argument("--sources", action="store_true",
+                        help="error-source breakdown instead (writes results/error_sources.csv)")
+    parser.add_argument("--out", default=None)
     args = parser.parse_args()
+    n_seeds = 2 if args.quick else None
 
-    df = run_experiment(n_seeds=2 if args.quick else None)
+    if args.sources:
+        out = args.out or "results/error_sources.csv"
+        df = run_error_sources(n_seeds=n_seeds)
+        os.makedirs(os.path.dirname(out), exist_ok=True)
+        df.to_csv(out, index=False)
+        print(f"\nsaved {len(df)} runs to {out}")
+        print(f"\nmean error [mm] at payload {1000 * max(P.payload_sweep):.0f} g:")
+        heavy = df[df.payload_g == 1000 * max(P.payload_sweep)]
+        print(heavy.pivot_table(index="condition", columns="controller", values="error_mm").round(2))
+        raise SystemExit
+
+    args.out = args.out or "results/results.csv"
+    df = run_experiment(n_seeds=n_seeds)
 
     os.makedirs(os.path.dirname(args.out), exist_ok=True)
     df.to_csv(args.out, index=False)

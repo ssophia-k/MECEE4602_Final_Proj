@@ -1,7 +1,12 @@
 {
-  "matched_rows": 2400,
-  "expected": 2400,
-  "max_error_difference_mm": 0.0002211443043051986,
-  "lock_count_mismatches": 0,
-  "level_history_mismatches": 0
+  "scope": "historical original-20-seed check, not equivalence under the new uniform capture rule",
+  "superseded_for_current_results": true,
+  "historical_result": {
+    "matched_rows": 2400,
+    "expected": 2400,
+    "max_error_difference_mm": 0.0002211443043051986,
+    "lock_count_mismatches": 0,
+    "level_history_mismatches": 0
+  },
+  "current_validation": "See checks.json: same-model full-policy/source comparison for 3,000 uniform-limit cases."
 }

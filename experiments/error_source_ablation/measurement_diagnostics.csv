@@ -1,0 +1,5 @@
+scenario,cases,false_controller_stops,false_stop_percent_all_cases,final_measurement_false_passes
+ideal,3000,0,0.0,0
+compliance,3000,203,6.766666666666667,203
+locking,3000,182,6.066666666666666,183
+combined,3000,171,5.7,173

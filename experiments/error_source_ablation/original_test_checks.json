@@ -1,146 +1,149 @@
-[
-  {
-    "test": "test_angles_from_positions_recovers_true_angles",
-    "passed": true
-  },
-  {
-    "test": "test_measuring_does_not_change_the_robot",
-    "passed": true
-  },
-  {
-    "test": "test_noise_has_the_right_size",
-    "passed": true
-  },
-  {
-    "test": "test_noiseless_camera_sees_true_positions",
-    "passed": true
-  },
-  {
-    "test": "test_pivot_is_exact_and_markers_are_noisy",
-    "passed": true
-  },
-  {
-    "test": "test_same_seed_same_measurements",
-    "passed": true
-  },
-  {
-    "test": "test_closed_loop_beats_open_loop_and_oracle_on_noisy_robot",
-    "passed": true
-  },
-  {
-    "test": "test_closed_loop_fixes_flex_without_noise",
-    "passed": true
-  },
-  {
-    "test": "test_closed_loop_on_ideal_robot_needs_no_corrections",
-    "passed": true
-  },
-  {
-    "test": "test_closed_loop_reports_unreachable_target",
-    "passed": true
-  },
-  {
-    "test": "test_closed_loop_respects_lock_budget",
-    "passed": true
-  },
-  {
-    "test": "test_closed_loop_with_zero_budget_only_rotates",
-    "passed": true
-  },
-  {
-    "test": "test_flexible_locks_cause_error_that_grows_with_payload",
-    "passed": true
-  },
-  {
-    "test": "test_ideal_robot_hits_target",
-    "passed": true
-  },
-  {
-    "test": "test_joint2_for_distance_hits_the_distance",
-    "passed": true
-  },
-  {
-    "test": "test_lock_noise_causes_error_and_is_repeatable_with_seed",
-    "passed": true
-  },
-  {
-    "test": "test_oracle_beats_open_loop_on_noisy_flexible_robot",
-    "passed": true
-  },
-  {
-    "test": "test_oracle_cancels_flex_on_noise_free_robot",
-    "passed": true
-  },
-  {
-    "test": "test_oracle_matches_open_loop_when_robot_is_ideal",
-    "passed": true
-  },
-  {
-    "test": "test_oracle_reports_unreachable_target",
-    "passed": true
-  },
-  {
-    "test": "test_unreachable_target_is_reported",
-    "passed": true
-  },
-  {
-    "test": "test_flex_equals_torque_over_stiffness_and_grows_with_payload",
-    "passed": true
-  },
-  {
-    "test": "test_joint_limit_respected",
-    "passed": true
-  },
-  {
-    "test": "test_lock_noise_is_random_but_repeatable_with_seed",
-    "passed": true
-  },
-  {
-    "test": "test_payload_does_not_matter_for_straight_section",
-    "passed": true
-  },
-  {
-    "test": "test_payload_matters_for_bent_section",
-    "passed": true
-  },
-  {
-    "test": "test_rigid_locks_do_not_flex",
-    "passed": true
-  },
-  {
-    "test": "test_starts_hanging_straight_down",
-    "passed": true
-  },
-  {
-    "test": "test_top_down_sequence",
-    "passed": true
-  },
-  {
-    "test": "test_torque_is_minus_energy_gradient",
-    "passed": true
-  },
-  {
-    "test": "test_unlocked_links_hang_straight_down",
-    "passed": true
-  },
-  {
-    "test": "test_bends_stay_inside_margin",
-    "passed": true
-  },
-  {
-    "test": "test_ee_points_straight_down_when_possible",
-    "passed": true
-  },
-  {
-    "test": "test_most_vertical_solution_is_chosen",
-    "passed": true
-  },
-  {
-    "test": "test_plan_reaches_target_on_ideal_robot",
-    "passed": true
-  },
-  {
-    "test": "test_unreachable_target_returns_none",
-    "passed": true
-  }
-]
+{
+  "scope": "historical execution of unchanged original test functions; not a new test run by this publication",
+  "historical_result": [
+    {
+      "test": "test_angles_from_positions_recovers_true_angles",
+      "passed": true
+    },
+    {
+      "test": "test_measuring_does_not_change_the_robot",
+      "passed": true
+    },
+    {
+      "test": "test_noise_has_the_right_size",
+      "passed": true
+    },
+    {
+      "test": "test_noiseless_camera_sees_true_positions",
+      "passed": true
+    },
+    {
+      "test": "test_pivot_is_exact_and_markers_are_noisy",
+      "passed": true
+    },
+    {
+      "test": "test_same_seed_same_measurements",
+      "passed": true
+    },
+    {
+      "test": "test_closed_loop_beats_open_loop_and_oracle_on_noisy_robot",
+      "passed": true
+    },
+    {
+      "test": "test_closed_loop_fixes_flex_without_noise",
+      "passed": true
+    },
+    {
+      "test": "test_closed_loop_on_ideal_robot_needs_no_corrections",
+      "passed": true
+    },
+    {
+      "test": "test_closed_loop_reports_unreachable_target",
+      "passed": true
+    },
+    {
+      "test": "test_closed_loop_respects_lock_budget",
+      "passed": true
+    },
+    {
+      "test": "test_closed_loop_with_zero_budget_only_rotates",
+      "passed": true
+    },
+    {
+      "test": "test_flexible_locks_cause_error_that_grows_with_payload",
+      "passed": true
+    },
+    {
+      "test": "test_ideal_robot_hits_target",
+      "passed": true
+    },
+    {
+      "test": "test_joint2_for_distance_hits_the_distance",
+      "passed": true
+    },
+    {
+      "test": "test_lock_noise_causes_error_and_is_repeatable_with_seed",
+      "passed": true
+    },
+    {
+      "test": "test_oracle_beats_open_loop_on_noisy_flexible_robot",
+      "passed": true
+    },
+    {
+      "test": "test_oracle_cancels_flex_on_noise_free_robot",
+      "passed": true
+    },
+    {
+      "test": "test_oracle_matches_open_loop_when_robot_is_ideal",
+      "passed": true
+    },
+    {
+      "test": "test_oracle_reports_unreachable_target",
+      "passed": true
+    },
+    {
+      "test": "test_unreachable_target_is_reported",
+      "passed": true
+    },
+    {
+      "test": "test_flex_equals_torque_over_stiffness_and_grows_with_payload",
+      "passed": true
+    },
+    {
+      "test": "test_joint_limit_respected",
+      "passed": true
+    },
+    {
+      "test": "test_lock_noise_is_random_but_repeatable_with_seed",
+      "passed": true
+    },
+    {
+      "test": "test_payload_does_not_matter_for_straight_section",
+      "passed": true
+    },
+    {
+      "test": "test_payload_matters_for_bent_section",
+      "passed": true
+    },
+    {
+      "test": "test_rigid_locks_do_not_flex",
+      "passed": true
+    },
+    {
+      "test": "test_starts_hanging_straight_down",
+      "passed": true
+    },
+    {
+      "test": "test_top_down_sequence",
+      "passed": true
+    },
+    {
+      "test": "test_torque_is_minus_energy_gradient",
+      "passed": true
+    },
+    {
+      "test": "test_unlocked_links_hang_straight_down",
+      "passed": true
+    },
+    {
+      "test": "test_bends_stay_inside_margin",
+      "passed": true
+    },
+    {
+      "test": "test_ee_points_straight_down_when_possible",
+      "passed": true
+    },
+    {
+      "test": "test_most_vertical_solution_is_chosen",
+      "passed": true
+    },
+    {
+      "test": "test_plan_reaches_target_on_ideal_robot",
+      "passed": true
+    },
+    {
+      "test": "test_unreachable_target_returns_none",
+      "passed": true
+    }
+  ]
+}

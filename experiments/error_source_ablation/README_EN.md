@@ -1,37 +1,64 @@
-# Mechanical error-source ablation on the group's code
+# Reviewed error-source comparison
 
-This is an additional experiment, not a replacement controller. The original seven Python modules and tests in `source_snapshot/` are unchanged from the supplied ZIP (commit 1b18687e15754a2343472ebf06b0f2524cf4eb3e). Do not overwrite the group's existing result CSV.
+This revision supersedes the original 20-seed upload and matches the final presentation. Units below are mean **true final endpoint error in mm**, 3,000 cases per method and condition.
 
-## Run
-Install requirements.txt, then run `python run_ablation.py` and `python make_plots.py` from this folder. Each run writes its own outputs here. The runner imports the snapshot and memoizes deterministic inverse kinematics and noise-free oracle compensation only; it does not cache physical or measured trajectories. The 36 original test functions were executed directly and all passed; pytest itself was not used.
+## Main presentation comparison
 
-## Protocol
-Four mechanical conditions: ideal (rigid, no locking noise), compliance only, random locking offsets only, combined. All preserve camera noise SD 0.3 mm per coordinate with one sample per check. Compliance uses the group's main stiffness 10 Nm/rad; locking SD 0.7 degrees. Five fixed targets, six payloads (0–250 g), 20 seeds (0–19), four original controllers: 600 cases/controller/condition, 9600 total evaluations. Threshold 1 mm and extra lock budget 4 unchanged. Each new lock receives another random draw, including recovery locks. Same physical and camera seed assignments are paired across conditions. Because policies can branch differently, subsequent errors are paired by event index, not necessarily identical physical actions.
+| Error condition | Rigid open loop | Feedback recovery | True-parameter open loop (reference) |
+|---|---:|---:|---:|
+| Flex only | 2.50 | **0.51** | ≈ 0 |
+| Random locking only | 1.52 | **0.54** | 1.52 |
+| Flex + random locking | 2.93 | **0.54** | 1.48 |
 
-The controllers are rigid-model OL; nominal-100 g compliance-compensated OL (knows actual stiffness); oracle true-parameter OL; unchanged original graded feedback (does not receive actual payload/stiffness). Removing compliance makes stiffness infinite for the plant and the informed planning models. This maintains the same information rules, not identical commanded trajectories across all conditions.
+![Main reviewed results](01_accuracy_comparison.png)
 
-## Findings (mean true error in mm)
-| Condition | Rigid OL | 100 g compensated OL | True-parameter OL | Graded feedback |
+Compare **rigid open loop with feedback recovery** as the main contrast. Both start from the same uncompensated rigid plan, without the true payload or stiffness. The feedback policy subsequently measures the configuration and corrects it. Mean error decreases in all three conditions.
+
+The grey/reference column is a different information condition: it knows true payload and stiffness, but cannot anticipate future random locking offsets. It nearly eliminates flex alone and outperforms feedback there. Its comparison with feedback is a whole-method benchmark, not a one-variable isolation of feedback.
+
+Feedback updates commands from measured angle deviations. It does not receive the true payload/stiffness, but it does perform compensation during recovery. Relocking draws fresh random offsets.
+
+## Additional baseline retained in the data
+
+| Error condition | Rigid OL | 100 g compensated OL | True-parameter OL | Feedback |
 |---|---:|---:|---:|---:|
-| Ideal mechanics | ~0 | ~0 | ~0 | ~0 |
-| Compliance only | 2.502 | 1.051 | ~0 | 0.524 |
-| Locking only | 1.464 | 1.464 | 1.464 | 0.558 |
-| Combined | 2.922 | 1.906 | 1.467 | 0.566 |
+| Ideal mechanics | ≈ 0 | ≈ 0 | ≈ 0 | ≈ 0 |
+| Flex only | 2.50 | 1.05 | ≈ 0 | 0.51 |
+| Random locking only | 1.52 | 1.52 | 1.52 | 0.54 |
+| Flex + random locking | 2.93 | 1.91 | 1.48 | 0.54 |
 
-True-parameter OL removes almost all deterministic compliance error in this same-model numerical benchmark, but cannot anticipate random capture offsets. Feedback improves mean error in both nonideal single-source conditions. Its remaining error also reflects camera noise, stopping threshold, control decisions, budgets and geometry; it is not a measurement of a mechanical error floor.
+The 100 g compensated baseline knows actual stiffness but assumes a fixed 100 g payload. The final presentation omits this extra column for readability. Ideal mechanics is a diagnostic condition, not a headline result. `closed_no_compensation` is an additional diagnostic in the raw file, not the primary feedback policy.
 
-Closed-loop true <=1mm rates: ideal 100%, compliance 93%, locking 87%, combined 93.5%. Average lock counts: 2, 2.137, 2.420, 2.437. Lower mean error does not require higher threshold-attainment fraction. Removing a physical error may change which recovery action the unchanged policy selects, so closed-loop results need not improve monotonically.
+## Interpreting removal effects
 
-At the combined setting, measured acceptance while true error exceeds 1 mm occurs in 36/600 cases. Never equate measured convergence with true accuracy. Removing mechanical uncertainty does not mean removing observation noise.
+`paired_removal_effects.csv` compares combined with locking-only (remove flex), or combined with flex-only (remove locking). Negative error change means improvement. They are conditional intervention effects at these assumptions, not additive percentages of total error. Do not attribute differences between the two single-source feedback rows to universally different importance of the two physical errors.
 
-## Interpretation of removal effects
-Use `paired_removal_effects.csv`: combined -> locking_only removes compliance; combined -> compliance_only removes locking noise. Negative error change means lower error. For rigid OL these reduce mean error by 1.458 and 0.420 mm respectively. These are conditional intervention effects at the specified assumptions, not universal causal percentages or additive contributions. Vectors and nonlinear equilibrium can cancel or reinforce each other; informed planning and feedback also change commands/actions.
+## Measurement and effort
 
-Bootstrap intervals resample 20 seed clusters, retaining fixed target/payload tasks. They describe simulation randomness only, not a population of physical robots. No-locking-error open-loop repeats are deterministic duplicates across seeds; they are not 600 independent physical trials.
+Combined full feedback has 171/3,000 (5.7%) controller-stopped but true-error-above-1-mm cases. This is distinct from false acceptance on a final evaluation-only measurement. Operation counts include initial forming. See `measurement_diagnostics.csv` and the second figure.
 
-## Reproduction/limits
-The 2400 combined-case results were checked against the supplied repository's k=10 results: lock counts and level histories agree exactly; max final-error difference 0.000222 mm (numerical/runtime differences), not a claim of bit-identical reproduction. All 9600 runs reachable and within source lock budget; core source hashes unchanged. Raw failures/true non-attainment are retained.
+## Reproduce and inspect
 
-Same uncalibrated source physics, joint limits and optimizer remain. This study does not validate hardware fidelity, global energy minimization, continuous paths, torque capacity, real timing or Gaussian-tail physical feasibility. The original optimizer lacks explicit convergence checks and rigid capture can sample past joint limits; these implementation limitations have not been silently fixed. The group comment tying 0.7 degrees to paper repeatability is not independently validated. No stiffness-amplitude sweep or recovery-level ablation is included.
+Download the ZIP in this folder and extract it. The source snapshot, tested runner, canonical raw data and this publication script are included.
 
-Files: results.csv (raw), summary.csv, by_target_payload.csv, paired_removal_effects.csv, protocol.json, checks.json, original_test_checks.json, original_results_comparison.json, two PNG figures. `结果说明.md` explains the conclusions in Chinese.
+```bash
+python -m pip install -r requirements.txt
+python publish_current.py
+```
+
+The command above rebuilds the published tables, figures and explanations from the stored data. To rerun the simulation first:
+
+```bash
+python run_reviewed.py --capture-rule clip --workers 4
+python publish_current.py
+```
+
+The simulation runner evaluates both studies (81,000 rows). It stores new runs in `consistent_limits/`; publication prefers that directory over the packaged `canonical/` snapshot. `requirements-pinned.txt` records the versions of the original run. No fresh simulation was performed for this GitHub update. Core group modules are isolated in `source_snapshot/` and are not replaced in the project root.
+
+## Scope and limitations
+
+Five fixed targets and six payloads (0–250 g), 100 distinct random streams per target/payload, 3,000 cases per method and condition. All published headline numbers use the locally executed cohort only. Camera noise is 0.3 mm per coordinate per observation. Locking SD is 0.7 degrees and compliant stiffness is 10 Nm/rad. These values and the uniform hard-stop clipping rule are study assumptions. Results do not establish hardware performance or generalization to arbitrary targets.
+
+Measured acceptance is different from true endpoint accuracy. Additional measurement or action opportunities are part of the tested recovery policy. The comparison measures the complete feedback strategy, including sensing, motor corrections and possible relocking, rather than isolating the effect of camera sensing alone.
+
+Codex assisted the supplemental study, analysis and documentation. Claude assisted review. Fresh-stream data supplied during review are not pooled into these presentation results. The original 20-seed uploads are superseded by this revision; Git history retains them.

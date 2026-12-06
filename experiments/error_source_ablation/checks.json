@@ -1,10 +1,28 @@
 {
-  "source_unchanged": true,
-  "rows": 9600,
-  "expected_rows": 9600,
-  "all_reachable": true,
+  "publication_revision": "reviewed-final-presentation",
+  "raw_file": "results.csv",
+  "rows": 57000,
+  "canonical_rows": 81000,
+  "cases_per_method_condition": 3000,
   "finite_errors": true,
+  "final_limit_violations": 0,
+  "capture_reference_violations": 0,
   "lock_budget_respected": true,
-  "combined_false_stops": 36,
-  "elapsed_s": 24.130892038345337
+  "combined_closed_vs_level_full": {
+    "cases": 3000,
+    "max_error_difference_mm": 0,
+    "identical_locks": true,
+    "identical_level_history": true
+  },
+  "source_snapshot_sha256": {
+    "camera.py": "54e6897153711fb87225d65d736c392a4c0ec4a96ea75729d1c4dd1f075342d6",
+    "controllers.py": "716883b43b8706763202f7b052972312c02eb2e0c29b9423fa94c4f715fb8dc4",
+    "experiment.py": "d323a90350a07d0fe120dc425dad3af6ee856a4c3489819aba16c8276bad0660",
+    "model.py": "0300b616c09e2f29f1b2e14b2402ca792a64401f45af211d40880c4718bf3a2b",
+    "parameters.py": "49bde99e43eb955f2e4fce2d5487c20a3feeba99487961f4ba2bbcd8ce563383",
+    "planner.py": "92b7cbe8fdddf6dff9385e9bd516d5224c1f08497d330fcb7189efb4cf2529eb",
+    "state.py": "25d377111c64f42bd3017b79b4707ee1acf7ab49cf8eb6ef50d3c36ae74abd0a"
+  },
+  "canonical_episodes_sha256": "a47fb388421471f738121ddfd4b1ec2f3ca03f8beaecea4a7c98649644a90356",
+  "note": "Data consistency checks, not new simulation or hardware validation."
 }

@@ -1,0 +1,4 @@
+Recovery policy,Success rate (%),Mean locks,Motor turns
+Base only (ungated),84.6,2.0,4.006
+Base + distal (L0 + L1),93.73333333333333,2.356,4.883666666666667
+Full (L0 + L1 + L2),94.0,2.373,4.917

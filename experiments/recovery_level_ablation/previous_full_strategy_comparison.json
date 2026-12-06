@@ -1,6 +1,7 @@
 {
-  "matched_cases": 600,
-  "max_error_difference_mm": 0.0,
-  "lock_count_mismatches": 0,
-  "level_history_mismatches": 0
+  "scope": "supersedes the historical 600-case check",
+  "current_cases": 3000,
+  "current_match": true,
+  "capture_rule": "uniform clip for both branches",
+  "legacy_check": "Original-source equivalence was established only before changing the capture rule."
 }

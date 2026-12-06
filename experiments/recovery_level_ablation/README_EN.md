@@ -1,50 +1,57 @@
-# Recovery-level ablation on the group controller
+# Reviewed recovery-policy comparison
 
-## Question
-Does enabling distal relocking (L1) or full reforming (L2) improve the original graded controller over its base-only stage (L0)? This experiment compares restricted policies, not individual actions assigned to identical intermediate states.
+This revision supersedes the original gated-L0 / 20-seed upload. Headline results match the final presentation and use only the locally executed cohort.
 
-## Reproduce
-Install requirements.txt and run `python run_study.py`, then `python make_plots.py` from this folder. The group source modules in source_snapshot/ remain unchanged. level_controller.py subclasses the source controller and copies its run loop, adding only L1/L2 availability guards and logging of initial state/measurement. All shared geometry, L0 behavior, correction updates, camera, lock noise, stopping rules and budgets are preserved. Deterministic IK is cached, never plant state or observations.
+## Main result: true error at most 1 mm, both mechanical errors enabled
 
-## Protocol
-- Original group archive commit 1b18687e15754a2343472ebf06b0f2524cf4eb3e.
-- Both joint compliance and random capture error enabled: stiffness 10 Nm/rad, locking SD 0.7 degrees. Camera SD 0.3 mm per coordinate, ONE sample/check.
-- Nominal rigid open-loop initialization, not oracle/model-compensated initialization.
-- Five original targets, six payloads (0 to 250 g), 20 seeds (0–19): 600 paired cases per variant per tolerance.
-- Variants: L0 only; L0+L1; L0+L1+L2. Disabled stages cannot be used; if the next permitted correction is unavailable, the policy stops with that result.
-- Main tolerance 1 mm and preplanned 0.1 mm stress condition. Same plant/noise realizations across all policies and tolerances, including initial lock state and first observed markers.
-- Original extra lock budget 4 (total <=6); each correction call allows at most three L0 motor rotations; max outer checks 30. All new locks draw fresh offsets. Subsequent noise is paired by event index, not necessarily the same physical action after policies diverge.
-- Both measured stopping and L0 radial eligibility use the selected tolerance, as in the source. Tightening tolerance changes BOTH. No extra optimization or unconditional L0 fallback is added. This is not a claim about the best possible base-only controller.
-- 3,600 primary evaluations. Sixty additional equivalence checks execute the original full controller for comparison.
+| Recovery policy | Success rate (%) | Mean locks | Motor turns |
+|---|---:|---:|---:|
+| Base only (ungated) | 84.60 | 2.000 | 4.01 |
+| Base + distal (L0 + L1) | 93.73 | 2.356 | 4.88 |
+| Full (L0 + L1 + L2) | 94.00 | 2.373 | 4.92 |
 
-## Main results
-| Tolerance | Variant | Mean true error (mm) | True attainment | Mean total locks |
-|---|---|---:|---:|---:|
-| 1 mm | L0 | 1.181 | 79.33% | 2.000 |
-| 1 mm | L0+L1 | 0.569 | 93.50% | 2.422 |
-| 1 mm | Full | 0.566 | 93.50% | 2.437 |
-| 0.1 mm | L0 | 2.738 | 1.67% | 2.000 |
-| 0.1 mm | L0+L1 | 0.679 | 2.33% | 5.610 |
-| 0.1 mm | Full | 0.654 | 3.33% | 5.908 |
+![Main reviewed results](01_level_accuracy_and_cost.png)
 
-At 1 mm, enabling L1 gives +14.17 percentage points with +0.422 average lock engagements; 86 paired cases fail->pass and one pass->fail. The paired 20-seed-cluster bootstrap interval for the attainment difference is +8.5 to +21.17 pp. Adding L2 changes no case's true success at this tolerance; it is used in four cases and reduces mean error by only 0.00236 mm, with +0.015 mean locks. This does not establish L2 has no value outside these tasks.
+Allowing L1 increases attainment by **9.13 percentage points** with **0.356** extra mean lock engagements. Adding L2 raises attainment by only 0.27 percentage points in this cohort. It rarely changes outcomes. A stable positive incremental L2 benefit is not established. Operation counts include initial forming; locks do not include releases.
 
-At 0.1 mm all absolute attainment rates are low. Adding L2 gives seven fail->pass and one pass->fail (+1 pp net), but the bootstrap interval includes zero, and its mean-error change interval also includes zero. Do not claim reliable 0.1 mm positioning or robust incremental L2 benefit. Extra stages can reduce mean error without attaining the tighter criterion, and relocking may worsen some paired cases.
+## What the policies actually compare
 
-The strict condition has the SAME sensing noise, and its gate prevents most L0-only cases from attempting a base rotation (60/600 use L0 vs 386/600 at 1 mm). Poor performance cannot be attributed solely to random lock noise or solely to sensing; stopping/eligibility and finite budgets also matter. This study is not a replacement for the earlier separate error-source experiment or a noiseless diagnostic.
+Base-only is the reviewed **ungated** baseline: after an initial failed measurement, call the source correct_l0 once, allowing at most three motor rotations. It does not relock. It is not a globally optimal base-only controller.
 
-## Validation
-All 3,600 evaluations have identical paired initialization/first measurements, obey budgets and disabled-level guards, are reachable, and yield finite errors. Core source hashes unchanged. Sixty full-policy checks exactly match the source controller's error, lock count, levels and convergence flag. The 600 full-policy 1 mm runs also match the preceding combined-error experiment exactly. See checks.json and previous_full_strategy_comparison.json.
+Base + distal and Full retain the original radial eligibility gate and action selection. L1 is preferred when feasible and affordable. L2 becomes available when L1 cannot be selected and at least two extra locks remain; failed L1 does not automatically trigger L2. Each correction call can allow up to three L0 rotations. The shared budget is four additional lock engagements, not four actions. L1 uses one lock; L2 uses two. L1 can include its own base-alignment call.
 
-Do not equate source `converged` with true accuracy: the source's final additional measurement does not refresh that flag, and sensing may yield false acceptance. episodes.csv retains source_converged, measured_success (from final measurement), true_success and false_measured_pass separately. The full policy at 1 mm has 36 measured-pass/true-fail cases. At 0.1 mm this rises to 50.
+These are whole-policy comparisons. The L0+L1 and Full policies do not necessarily include every ungated-baseline action: when their gate fails and no relocking action is available, they may stop without another base alignment. Thus the result is not a perfectly nested action-level causal effect. Do not attribute the tighter-condition difference entirely to relocking noise.
 
-## Limits
-Study parameters are uncalibrated. Existing source optimizer, capture-limit, actuation and collision limitations are preserved. No real timing/hardware claim. Seed clusters repeat over fixed tasks; confidence intervals describe this simulation randomization, not unknown robots or target distributions. The test set uses the original targets and seeds; it is not held-out validation. Previous experiments in the interview-PPT chat used different initialization, sensing averaging, tasks and controllers; do not combine those statistics.
+## Tighter 0.1 mm diagnostic
 
-## Files
-- episodes.csv: all primary evaluations, both measured and true accuracy and operation counts.
-- summary.csv and by_target_payload.csv: aggregated results.
-- paired_comparisons.csv: outcome transitions and seed-cluster bootstrap intervals.
-- protocol.json, checks.json, full_policy_equivalence.json, previous_full_strategy_comparison.json: reproduction checks.
-- 01_level_accuracy_and_cost.png and 02_paired_success_transitions.png: figures.
-- source_snapshot/, level_controller.py, run_study.py, make_plots.py: runnable code.
+Reliable 0.1 mm positioning was not achieved with the current 0.3 mm/axis sensing noise. Stop tolerance and L0 eligibility are coupled in these source policies. Small attainment differences must not be ranked as stable superiority. `summary.csv` retains all policies and both tolerances, including gated L0 as a diagnostic rather than the headline baseline.
+
+## Measurement and validation
+
+Combined Full has 171/3,000 (5.7%) false controller stops (controller says success while true error exceeds 1 mm). `checks.json` verifies that 3,000 combined Full cases exactly match the source experiment's closed-loop cases under the same uniform clipping rule. The old 600-case equivalence checks are historical, not validation of these new capture assumptions. `n_L0` style counters count decisions and omit internal L1 alignments; use actual motor-rotation counts to describe actuation effort.
+
+## Reproduce and inspect
+
+Download the ZIP in this folder and extract it. The source snapshot, tested runner, canonical raw data and this publication script are included.
+
+```bash
+python -m pip install -r requirements.txt
+python publish_current.py
+```
+
+The command above rebuilds the published tables, figures and explanations from the stored data. To rerun the simulation first:
+
+```bash
+python run_reviewed.py --capture-rule clip --workers 4
+python publish_current.py
+```
+
+The simulation runner evaluates both studies (81,000 rows). It stores new runs in `consistent_limits/`; publication prefers that directory over the packaged `canonical/` snapshot. `requirements-pinned.txt` records the versions of the original run. No fresh simulation was performed for this GitHub update. Core group modules are isolated in `source_snapshot/` and are not replaced in the project root.
+
+## Scope and limitations
+
+Five fixed targets and six payloads (0–250 g), 100 distinct random streams per target/payload, 3,000 cases per method and condition. All published headline numbers use the locally executed cohort only. Camera noise is 0.3 mm per coordinate per observation. Locking SD is 0.7 degrees and compliant stiffness is 10 Nm/rad. These values and the uniform hard-stop clipping rule are study assumptions. Results do not establish hardware performance or generalization to arbitrary targets.
+
+Measured acceptance is different from true endpoint accuracy. Additional measurement or action opportunities are part of the tested recovery policy. The comparison measures the complete feedback strategy, including sensing, motor corrections and possible relocking, rather than isolating the effect of camera sensing alone.
+
+Codex assisted the supplemental study, analysis and documentation. Claude assisted review. Fresh-stream data supplied during review are not pooled into these presentation results. The original 20-seed uploads are superseded by this revision; Git history retains them.
